@@ -1,0 +1,15 @@
+{
+  "name": "zagi-invoice",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zagi 4 plugin for Xinvoice (Casso) electronic invoices & GDT tax code lookup.",
+  "license": "MIT",
+  "author": "Zagi Community",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "pack": "node scripts/pack.mjs"
+  }
+}

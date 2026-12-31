@@ -1,0 +1,169 @@
+{
+  "id": "io.github.trithucnen-max.invoice",
+  "name": "Zagi Invoice (Xinvoice)",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "minZagiVersion": "4.0.0",
+  "description": "Tra cứu mã số thuế (GDT API), lập hoá đơn nháp, phát hành hoá đơn điện tử chuẩn NĐ 123 / TT 78 qua Xinvoice (Casso), tải PDF/XML và gửi email cho khách hàng.",
+  "author": "Zagi Community",
+  "homepage": "https://github.com/trithucnen-max/zagi-invoice",
+  "icon": "icon.svg",
+  "runtime": "local",
+  "permissions": [
+    "ui:pages",
+    "ui:chat-panel",
+    "storage",
+    "network",
+    "chat:read",
+    "chat:send",
+    "crm:write",
+    "erp:read",
+    "workflow:nodes"
+  ],
+  "ui": {
+    "entry": "ui/page.html"
+  },
+  "backend": {
+    "entry": "backend/index.js"
+  },
+  "contributes": {
+    "pages": [
+      {
+        "id": "home",
+        "title": "Hoá đơn (Xinvoice)",
+        "path": "ui/page.html"
+      }
+    ],
+    "chatPanels": [
+      {
+        "id": "invoice-panel",
+        "title": "Hoá đơn / MST",
+        "path": "ui/chat-panel.html",
+        "width": 340
+      }
+    ],
+    "workflowNodes": [
+      {
+        "type": "invoice.lookupTax",
+        "label": "Tra cứu mã số thuế (GDT)",
+        "group": "Zagi Invoice",
+        "description": "Tra cứu tên công ty, địa chỉ và cơ quan thuế theo Mã số Thuế Việt Nam qua GDT API của Xinvoice.",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "taxCode": {
+              "type": "string",
+              "title": "Mã số thuế",
+              "default": "{{ $trigger.text }}",
+              "x-template": true
+            }
+          }
+        },
+        "outputs": [
+          { "name": "taxCode", "label": "Mã số thuế" },
+          { "name": "companyName", "label": "Tên pháp nhân" },
+          { "name": "address", "label": "Địa chỉ đăng ký" },
+          { "name": "taxDepartment", "label": "Cơ quan thuế" },
+          { "name": "status", "label": "Trạng thái MST" }
+        ]
+      },
+      {
+        "type": "invoice.createDraft",
+        "label": "Lập hoá đơn nháp (Xinvoice)",
+        "group": "Zagi Invoice",
+        "description": "Tạo hoá đơn điện tử ở trạng thái nháp (chưa gửi cơ quan thuế) để kiểm tra trước khi phát hành.",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "seriesNotation": { "type": "string", "title": "Ký hiệu hoá đơn (ví dụ 1C26TAA)", "default": "" },
+            "paymentMethod": { "type": "string", "title": "Phương thức thanh toán", "default": "CK", "enum": ["CK", "TM", "TM/CK"] },
+            "buyerName": { "type": "string", "title": "Tên người mua", "default": "", "x-template": true },
+            "companyName": { "type": "string", "title": "Tên công ty người mua", "default": "", "x-template": true },
+            "taxCode": { "type": "string", "title": "Mã số thuế người mua", "default": "", "x-template": true },
+            "address": { "type": "string", "title": "Địa chỉ", "default": "", "x-template": true },
+            "email": { "type": "string", "title": "Email nhận hoá đơn", "default": "", "x-template": true },
+            "itemName": { "type": "string", "title": "Tên hàng hoá / dịch vụ", "default": "", "x-template": true },
+            "quantity": { "type": "number", "title": "Số lượng", "default": 1 },
+            "unitPrice": { "type": "number", "title": "Đơn giá (VNĐ)", "default": 0 },
+            "taxRate": { "type": "number", "title": "Thuế suất (%)", "default": 8, "enum": [-2, -1, 0, 5, 8, 10] },
+            "note": { "type": "string", "title": "Ghi chú", "default": "", "x-template": true }
+          }
+        },
+        "outputs": [
+          { "name": "id", "label": "Mã hoá đơn" },
+          { "name": "status", "label": "Trạng thái" },
+          { "name": "totalAmount", "label": "Tổng thanh toán" },
+          { "name": "seriesNotation", "label": "Ký hiệu" }
+        ]
+      },
+      {
+        "type": "invoice.issue",
+        "label": "Phát hành hoá đơn (Xinvoice)",
+        "group": "Zagi Invoice",
+        "description": "Ký số và phát hành hoá đơn điện tử (từ ID nháp hoặc tạo mới trực tiếp).",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "draftId": { "type": "string", "title": "ID hoá đơn nháp (để trống nếu phát hành trực tiếp)", "default": "{{ $node.id }}", "x-template": true },
+            "seriesNotation": { "type": "string", "title": "Ký hiệu hoá đơn", "default": "" },
+            "paymentMethod": { "type": "string", "title": "Phương thức thanh toán", "default": "CK", "enum": ["CK", "TM", "TM/CK"] },
+            "buyerName": { "type": "string", "title": "Tên người mua", "default": "", "x-template": true },
+            "companyName": { "type": "string", "title": "Tên công ty", "default": "", "x-template": true },
+            "taxCode": { "type": "string", "title": "Mã số thuế", "default": "", "x-template": true },
+            "address": { "type": "string", "title": "Địa chỉ", "default": "", "x-template": true },
+            "email": { "type": "string", "title": "Email", "default": "", "x-template": true },
+            "itemName": { "type": "string", "title": "Tên hàng hoá / dịch vụ", "default": "", "x-template": true },
+            "quantity": { "type": "number", "title": "Số lượng", "default": 1 },
+            "unitPrice": { "type": "number", "title": "Đơn giá (VNĐ)", "default": 0 },
+            "taxRate": { "type": "number", "title": "Thuế suất (%)", "default": 8, "enum": [-2, -1, 0, 5, 8, 10] },
+            "note": { "type": "string", "title": "Ghi chú", "default": "", "x-template": true }
+          }
+        },
+        "outputs": [
+          { "name": "id", "label": "Mã hoá đơn" },
+          { "name": "invoiceNo", "label": "Số hoá đơn" },
+          { "name": "status", "label": "Trạng thái" },
+          { "name": "totalAmount", "label": "Tổng thanh toán" }
+        ]
+      },
+      {
+        "type": "invoice.resendEmail",
+        "label": "Gửi lại email hoá đơn",
+        "group": "Zagi Invoice",
+        "description": "Gửi lại email chứa hoá đơn điện tử PDF/XML cho khách hàng.",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "invoiceId": { "type": "string", "title": "Mã hoá đơn", "default": "{{ $node.id }}", "x-template": true },
+            "emails": { "type": "string", "title": "Email người nhận (cách nhau dấu phẩy)", "default": "", "x-template": true }
+          }
+        },
+        "outputs": [
+          { "name": "ok", "label": "Thành công" },
+          { "name": "invoiceId", "label": "Mã hoá đơn" },
+          { "name": "sentTo", "label": "Danh sách email" }
+        ]
+      }
+    ],
+    "routes": [
+      { "method": "GET",  "path": "/status",         "scope": "any" },
+      { "method": "GET",  "path": "/tax/:taxCode",   "scope": "erp:read" },
+      { "method": "GET",  "path": "/invoices",       "scope": "erp:read" },
+      { "method": "POST", "path": "/invoices/draft", "scope": "erp:read" },
+      { "method": "POST", "path": "/invoices/issue", "scope": "erp:read" }
+    ],
+    "settings": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "gdtClientId": { "type": "string", "title": "Xinvoice GDT Client ID", "default": "" },
+          "gdtApiKey": { "type": "string", "title": "Xinvoice GDT API Key", "x-secret": true },
+          "cassoAppId": { "type": "string", "title": "Casso OpenAPI App ID", "default": "" },
+          "cassoAppSecret": { "type": "string", "title": "Casso OpenAPI App Secret", "x-secret": true },
+          "defaultSeriesNotation": { "type": "string", "title": "Ký hiệu hoá đơn mặc định (ví dụ 1C26TAA)", "default": "" },
+          "defaultTaxRate": { "type": "number", "title": "Thuế suất mặc định (%)", "default": 8, "enum": [-2, -1, 0, 5, 8, 10] }
+        }
+      }
+    }
+  }
+}

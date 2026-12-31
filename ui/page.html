@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Zagi Invoice (Xinvoice)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--dp-bg, #f8fafc); color: var(--dp-text, #0f172a); font-size: 13px; }
+    .card { background: var(--dp-surface, #fff); border: 1px solid var(--dp-border, #e2e8f0); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+    h1 { font-size: 16px; margin: 0; }
+    h2 { font-size: 14px; margin: 0 0 10px; }
+    input, select, button { font: inherit; border-radius: 7px; border: 1px solid var(--dp-border, #cbd5e1); padding: 7px 10px; background: var(--dp-surface-2, #fff); color: var(--dp-text, #0f172a); }
+    input { width: 100%; }
+    button { cursor: pointer; font-weight: 500; }
+    button.primary { background: var(--dp-accent, #2563eb); border-color: var(--dp-accent, #2563eb); color: var(--dp-accent-text, #fff); }
+    button.ghost { background: transparent; }
+    .muted { color: var(--dp-text-muted, #64748b); font-size: 12px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; border: 1px solid var(--dp-border, #cbd5e1); background: var(--dp-surface-2, #f1f5f9); }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--dp-border, #e2e8f0); font-size: 12px; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 50; }
+    .modal-bg.open { display: flex; }
+    .modal { background: var(--dp-surface, #fff); color: var(--dp-text, #0f172a); border: 1px solid var(--dp-border, #cbd5e1); border-radius: 10px; padding: 16px; width: min(380px, 92vw); }
+  </style>
+</head>
+<body>
+  <div class="card row" style="justify-content:space-between;">
+    <div>
+      <h1>Zagi Invoice (Xinvoice / Casso)</h1>
+      <div id="statusText" class="muted">Đang kiểm tra kết nối…</div>
+    </div>
+    <button id="btnRefresh" type="button">Làm mới</button>
+  </div>
+
+  <div class="card">
+    <h2>1. Tra cứu Mã số Thuế (GDT API)</h2>
+    <div class="row">
+      <input id="taxInput" placeholder="Nhập MST (ví dụ 0316794479)" style="flex:1;min-width:200px;" />
+      <button id="btnLookup" type="button" class="primary">Tra cứu MST</button>
+    </div>
+    <div id="taxResult" class="muted" style="margin-top:8px;"></div>
+  </div>
+
+  <div class="card">
+    <h2>2. Lập hoá đơn nhanh</h2>
+    <div class="grid">
+      <input id="buyerCompany" placeholder="Tên công ty người mua" />
+      <input id="buyerTax" placeholder="MST người mua (tuỳ chọn)" />
+      <input id="buyerName" placeholder="Tên người mua / liên hệ" />
+      <input id="buyerEmail" placeholder="Email nhận hoá đơn" />
+      <input id="buyerAddress" placeholder="Địa chỉ" />
+      <input id="itemName" placeholder="Tên hàng hoá / dịch vụ" />
+      <input id="itemQty" type="number" value="1" min="1" placeholder="Số lượng" />
+      <input id="itemPrice" type="number" value="0" min="0" placeholder="Đơn giá (VNĐ)" />
+      <select id="itemTax">
+        <option value="8">VAT 8%</option>
+        <option value="10">VAT 10%</option>
+        <option value="5">VAT 5%</option>
+        <option value="0">VAT 0%</option>
+        <option value="-1">Không chịu thuế</option>
+        <option value="-2">KKNT</option>
+      </select>
+      <select id="payMethod">
+        <option value="CK">Chuyển khoản (CK)</option>
+        <option value="TM">Tiền mặt (TM)</option>
+        <option value="TM/CK">TM/CK</option>
+      </select>
+    </div>
+    <div class="row" style="margin-top:10px;">
+      <button id="btnDraft" type="button">Tạo hoá đơn nháp</button>
+      <button id="btnIssue" type="button" class="primary">Phát hành trực tiếp</button>
+      <span id="formStatus" class="muted"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;">
+      <h2 style="margin:0;">3. Danh sách hoá đơn</h2>
+      <span id="listSource" class="badge">local</span>
+    </div>
+    <table>
+      <thead><tr><th>Mã / Số</th><th>Khách hàng</th><th>MST</th><th>Tổng tiền</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+      <tbody id="invoiceBody"><tr><td colspan="6" class="muted">Chưa có dữ liệu.</td></tr></tbody>
+    </table>
+  </div>
+
+  <div id="confirmModal" class="modal-bg">
+    <div class="modal">
+      <div id="confirmMsg" style="margin-bottom:14px;line-height:1.5;"></div>
+      <div class="row" style="justify-content:flex-end;">
+        <button id="confirmCancel" type="button" class="ghost">Huỷ</button>
+        <button id="confirmOk" type="button" class="primary">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/__zagi/sdk.js"></script>
+  <script src="shared.js"></script>
+  <script src="page.js"></script>
+</body>
+</html>

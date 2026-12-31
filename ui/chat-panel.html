@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>Hoá đơn / MST</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 12px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--dp-bg, #f8fafc); color: var(--dp-text, #0f172a); font-size: 12px; }
+    .card { background: var(--dp-surface, #fff); border: 1px solid var(--dp-border, #e2e8f0); border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+    input, button { width: 100%; font: inherit; border-radius: 6px; border: 1px solid var(--dp-border, #cbd5e1); padding: 6px 8px; background: var(--dp-surface-2, #fff); color: var(--dp-text, #0f172a); margin-top: 6px; }
+    button.primary { background: var(--dp-accent, #2563eb); border-color: var(--dp-accent, #2563eb); color: var(--dp-accent-text, #fff); cursor: pointer; }
+    .muted { color: var(--dp-text-muted, #64748b); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <strong>Tra cứu MST nhanh</strong>
+    <input id="pTax" placeholder="Nhập MST khách hàng" />
+    <button id="pLookup" type="button" class="primary">Tra cứu</button>
+    <div id="pResult" class="muted" style="margin-top:8px;line-height:1.4;"></div>
+    <button id="pCopy" type="button" style="display:none;">Copy thông tin</button>
+  </div>
+  <script src="/__zagi/sdk.js"></script>
+  <script src="shared.js"></script>
+  <script src="chat-panel.js"></script>
+</body>
+</html>
