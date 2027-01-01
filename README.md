@@ -1,5 +1,7 @@
 # Zagi Invoice (Xinvoice / Casso)
 
+> **Trạng thái: Beta** — Tính năng đang tiếp tục hoàn thiện. Mọi góp ý hoặc báo lỗi vui lòng gửi về email: **dinhthuyduong86@gmail.com**.
+
 Plugin hoá đơn điện tử chuẩn **Nghị định 123/2020/NĐ-CP** và **Thông tư 78/2021/TT-BTC** tích hợp trực tiếp trong **Zagi 4** qua dịch vụ **Xinvoice (Casso)**.
 
 - **Plugin ID:** `io.github.trithucnen-max.invoice`
